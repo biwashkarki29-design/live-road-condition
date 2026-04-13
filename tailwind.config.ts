@@ -9,9 +9,9 @@ const config: Config = {
     extend: {
       colors: {
         brand: {
-          DEFAULT: '#0F172A',
+          DEFAULT: '#041232',
           surface: '#111827',
-          accent: '#FACC15',
+          accent: '#b0a67d',
           danger: '#F97316',
         },
       },

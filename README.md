@@ -46,9 +46,23 @@ Nepal Road Watch is a modern Next.js web application for tracking road condition
 - `/report` — Report an incident form
 - `/alerts` — Highway alert subscription page
 
+## Live data sources
+
+The incident API now aggregates internet data from:
+- Open-Meteo rainfall readings across major Nepal highway corridors
+- USGS real-time earthquake feed (Nepal bounding box filter)
+- Optional RSS feeds you provide with `LIVE_FEED_URLS`
+
+Example:
+```bash
+LIVE_FEED_URLS="https://example.com/rss,https://example2.com/feed.xml"
+```
+
+The app keeps a short in-memory cache (90 seconds) to avoid rate-limit spikes.
+
 ## Notes
 
-- The app currently uses in-memory sample data and mock API responses.
+- Static sample incidents are still included as a fallback if live providers fail.
 - The hotline in the footer is set to `+977 100` and opens the phone dialer on supported devices.
 - Build and deployment use Next.js 14 with Tailwind CSS and React Leaflet.
 

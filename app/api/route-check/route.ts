@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server';
+import { type Incident } from '../../../lib/incidents';
+import { getLiveIncidents } from '../../../lib/liveIncidents';
 
 // Fetch current incidents (including dynamic ones)
 async function getIncidents() {
-  const response = await fetch('http://localhost:3002/api/incidents'); // Internal call
-  return await response.json();
+  return getLiveIncidents();
 }
 
 // Haversine distance calculation
@@ -55,7 +56,7 @@ export async function POST(request: Request) {
   const incidents = await getIncidents();
 
   // Find incidents within 30km of the route (simple approximation)
-  const routeIncidents = incidents.filter((incident: any) => {
+  const routeIncidents = incidents.filter((incident: Incident) => {
     const distToOrigin = haversineDistance(incident.lat, incident.lng, originCoords.lat, originCoords.lng);
     const distToDest = haversineDistance(incident.lat, incident.lng, destCoords.lat, destCoords.lng);
     // If incident is closer to both points than the direct distance, consider it on route
@@ -64,8 +65,8 @@ export async function POST(request: Request) {
   });
 
   if (routeIncidents.length > 0) {
-    const totalDelay = routeIncidents.reduce((sum: number, inc: any) => sum + inc.delayMinutes, 0);
-    const status = routeIncidents.some((inc: any) => inc.status === 'blocked') ? 'blocked' : 'slow';
+    const totalDelay = routeIncidents.reduce((sum: number, inc: Incident) => sum + inc.delayMinutes, 0);
+    const status = routeIncidents.some((inc: Incident) => inc.status === 'blocked') ? 'blocked' : 'slow';
     const message = `Route impacted by ${routeIncidents.length} incident(s). Estimated delay: +${totalDelay} minutes.`;
 
     return NextResponse.json({

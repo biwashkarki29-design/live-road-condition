@@ -65,8 +65,32 @@ const translations = {
   },
 };
 
+interface ClosureMapPoint {
+  id: string;
+  latitude: number;
+  longitude: number;
+  highway: string;
+  section: string;
+  closureType: Incident['type'];
+  status: Incident['status'];
+  severity: Incident['severity'];
+  delayMinutes: number;
+  reportedAt: string;
+  source: string;
+  description: string;
+  alternativeRoute: string;
+}
+
+interface ClosureMapResponse {
+  success: boolean;
+  count: number;
+  updatedAt: string;
+  data: ClosureMapPoint[];
+}
+
 export default function HomePage() {
   const [incidents, setIncidents] = useState<Incident[]>([]);
+  const [mapIncidents, setMapIncidents] = useState<Incident[]>([]);
   const [selectedIncidentId, setSelectedIncidentId] = useState<string | null>(null);
   const [activeFilters, setActiveFilters] = useState<IncidentType[]>(filterTypes);
   const [lastUpdated, setLastUpdated] = useState<string>('Loading...');
@@ -93,10 +117,43 @@ export default function HomePage() {
     }
   };
 
+  const fetchMapIncidents = async () => {
+    try {
+      const response = await fetch('/api/Map_data_api/getRoadClosureMapData');
+      const payload = (await response.json()) as ClosureMapResponse;
+      const points = Array.isArray(payload.data) ? payload.data : [];
+
+      setMapIncidents(
+        points.map((point) => ({
+          id: point.id,
+          type: point.closureType,
+          severity: point.severity,
+          highway: point.highway,
+          section: point.section,
+          lat: point.latitude,
+          lng: point.longitude,
+          reportedAt: point.reportedAt,
+          status: point.status,
+          delayMinutes: point.delayMinutes,
+          source: point.source,
+          description: point.description,
+          alternativeRoute: point.alternativeRoute,
+        }))
+      );
+    } catch (error) {
+      console.error('Failed to fetch closure map data:', error);
+    }
+  };
+
   useEffect(() => {
     fetchIncidents();
-    const interval = setInterval(fetchIncidents, 2 * 60 * 1000); // 2 minutes
-    return () => clearInterval(interval);
+    fetchMapIncidents();
+    const incidentsInterval = setInterval(fetchIncidents, 2 * 60 * 1000);
+    const mapInterval = setInterval(fetchMapIncidents, 2 * 60 * 1000);
+    return () => {
+      clearInterval(incidentsInterval);
+      clearInterval(mapInterval);
+    };
   }, []);
 
   const filteredIncidents = useMemo(
@@ -153,7 +210,7 @@ export default function HomePage() {
                 ))}
               </div>
               <div className="relative">
-                <MapView incidents={filteredIncidents} onSelectIncident={setSelectedIncidentId} height="300px" />
+                <MapView incidents={mapIncidents} onSelectIncident={setSelectedIncidentId} height="300px" />
                 <button
                   onClick={() => setMapModalOpen(true)}
                   className="absolute top-4 right-4 rounded-2xl bg-white/90 backdrop-blur-sm border border-gray-200 px-3 py-2 text-xs text-gray-700 hover:bg-white shadow-sm"
@@ -201,7 +258,7 @@ export default function HomePage() {
             >
               {translations[language].close}
             </button>
-            <MapView incidents={filteredIncidents} onSelectIncident={setSelectedIncidentId} />
+            <MapView incidents={mapIncidents} onSelectIncident={setSelectedIncidentId} />
           </div>
         </div>
       )}
